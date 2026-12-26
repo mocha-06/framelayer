@@ -1,0 +1,11 @@
+/target/
+
+.DS_Store
+.env
+.env.*
+*.mp4
+*.mov
+*.m4a
+*.wav
+*.pem
+*.p12

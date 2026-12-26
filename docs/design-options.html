@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FrameLayer — 録画レイアウトの比較</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101216;color:#eef3fa;margin:0 auto;padding:36px 4vw 70px;max-width:1230px;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+h1{font-size:25px;letter-spacing:-.02em;margin:0}p{margin:6px 0 20px;color:#b3c1d3}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+button{font:inherit;color:inherit;background:#202631;border:1px solid #3b4658;border-radius:7px;padding:.48em 1em;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#263d62;border-color:#81b5ff}
+article{margin:34px 0 54px}h2{font-size:20px;margin:0}h2 span{color:#89b9ff;margin-right:14px}
+.window{container-type:inline-size;border:1px solid #424959;border-radius:13px;overflow:hidden;background:#14181e;box-shadow:0 10px 28px #0003}
+header,.bar,.line,.src,.mix,.channels{display:flex;align-items:center;gap:1cqw}header,.bar,.line{justify-content:space-between}
+header{background:#1b2028;padding:1.3cqw 2cqw;font-size:1.45cqw;border-bottom:1px solid #343b46}
+strong{font-size:1.9cqw;letter-spacing:-.04em}strong:before{content:'◫';color:#7dadff;margin-right:.6em}
+small{color:#80debd;font-size:1.25cqw}
+.grid{display:grid;grid-template-columns:1fr 30%;grid-template-areas:'preview sources' 'preview audio';padding:1.5cqw;gap:1.3cqw;font-size:1.4cqw}
+section{background:#1d232c;border:1px solid #333c49;border-radius:1cqw;padding:1.4cqw;min-width:0}
+.preview{grid-area:preview;display:flex;flex-direction:column;justify-content:center;gap:1.2cqw}
+.sources{grid-area:sources}.audio{grid-area:audio}
+.scene{position:relative;aspect-ratio:16/9;background:#10151d;border-radius:.5cqw;overflow:hidden}
+.scene svg{display:block;width:100%;height:100%}
+.pip{position:absolute;bottom:5%;right:3%;width:25%;height:34%;background:#273246;border:2px solid #78b7ff;display:grid;place-content:center;font-size:1.4cqw}
+.pip:after{content:'';background:#78b7ff;width:.9cqw;height:.9cqw;position:absolute;right:-.45cqw;bottom:-.45cqw}
+.bar{font-variant-numeric:tabular-nums;color:#bcc8d8}.rec{background:#415dd8;color:white;padding:.65em 1.3em;border-radius:.6cqw}
+.line{margin-bottom:1.2cqw}.line em{font-size:1.25cqw;font-style:normal;color:#aebcd0}
+.src{border-radius:.5cqw;margin-top:.6cqw;padding:.45cqw;background:#252d39}
+.src button{background:none;border:none;font-size:2cqw;padding:0;width:2.6cqw;color:#91c0ff;line-height:1.5}
+.src span{color:#b8c6d9;width:6.8cqw;font-size:1.23cqw}
+.mix{justify-content:space-between;margin:.7cqw 0 .1cqw}.mix output{color:#bcdaff;font-variant-numeric:tabular-nums}
+input{appearance:none;background:linear-gradient(to right,#659fff var(--v),#56647b var(--v));width:100%;height:.7cqw;margin:1cqw 0;border-radius:1cqw;cursor:pointer}
+input::-webkit-slider-thumb{appearance:none;width:1.5cqw;height:1.5cqw;background:white;border-radius:50%;box-shadow:0 1px 4px #0006}
+.b .grid{grid-template-areas:'preview preview' 'sources audio';grid-template-columns:36% 1fr}
+.b .scene{width:68%;margin:auto}.b .preview{background:#10151d}.b .channels{display:flex;gap:2cqw}.b .channel{flex:1}.b .audio{align-content:center}
+.c .grid{grid-template-areas:'preview' 'sources' 'audio';grid-template-columns:1fr}
+.c .scene{width:82%;margin:auto}.c .preview{background:transparent;border:none;padding:0}
+.c .sources,.c .audio{display:flex;gap:1cqw;align-items:center;padding:.75cqw 1.3cqw}
+.c .line{margin:0;width:12cqw}.c .line em{display:none}.c .src,.c .channel{flex:1;margin:0}.c .src span{width:5.5cqw}.c .channels{flex:1;display:flex;gap:2cqw}.channels{display:block}
+footer{color:#94a1b6;font-size:13px}
+
+nav{position:sticky;top:0;z-index:3;background:#101216f5;padding:10px 0}
+nav button{font-size:14px;padding:.45em .8em}
+[hidden]{display:none!important}
+:is(.d,.e,.f,.g) .grid{grid-template-areas:'preview preview' 'sources audio';grid-template-columns:39% 1fr}
+:is(.d,.e,.f,.g) .preview{background:#0d1016}
+:is(.d,.e,.f,.g) .channel label{display:grid;grid-template-columns:8cqw 1fr 5cqw;align-items:center;gap:1cqw;min-height:4.5cqw}
+:is(.d,.e,.f,.g) .mix{display:contents}
+:is(.d,.e,.f,.g) output{grid-column:3;grid-row:1;text-align:right}
+:is(.d,.e,.f,.g) input{grid-column:2;grid-row:1}
+.stage{display:flex;justify-content:center;gap:1.4cqw;align-items:stretch}
+.stage .scene{width:70%;align-self:center}
+.chat{flex:1;background:#1c2431;border-radius:.6cqw;padding:1.4cqw}
+.chat div{margin:1.5cqw 0;color:#dce6f4;overflow-wrap:anywhere}
+.chat b{display:block;color:#8bcafa;font-size:1.25cqw}
+.chat div:nth-child(odd) b{color:#afdfbc}
+.scene .tag{position:absolute;left:3%;top:5%;background:#10141dcc;border-radius:.5cqw;padding:.28em .7em;font-weight:500;color:white}
+.scene[data-main="操作画面"] svg{filter:hue-rotate(68deg)}
+.scene[data-main="メモ"] svg{filter:hue-rotate(190deg)}
+.monitor{flex:1;min-width:0}
+.monitor>.scene{width:100%}
+.monitor>div:first-child{margin:0 0 .8cqw;color:#86cfff}
+.monitor:last-child>div:first-child{color:#ff9ba7}
+.e .pip{font-size:1.1cqw}
+.cut{align-self:center;padding:.6em .8em;color:#bcdcff}
+.f .grid{grid-template-columns:21% 28% 1fr;grid-template-areas:'presets preview preview' 'presets sources audio'}
+.f .scene{width:87%;margin:auto}
+.presets{grid-area:presets;display:flex;flex-direction:column;gap:1.5cqw}
+.presets button{text-align:left;padding:.75cqw}
+.presets i{display:block;aspect-ratio:16/9;margin-bottom:.6cqw;background:linear-gradient(145deg,#283858,#f2b091);border-radius:.45cqw;position:relative}
+.presets i:after{content:'';position:absolute;background:#223149;bottom:6%;right:4%;width:26%;height:34%;border:1px solid #93bcf2}
+.presets button:nth-of-type(2) i{filter:hue-rotate(68deg)}
+.presets button:last-child i{filter:hue-rotate(190deg)}
+.f .src span{width:5.8cqw}
+
+.src button{display:grid;place-items:center;aspect-ratio:1;flex:none;border-radius:.45cqw;color:#a7b7cc}
+.src button svg{width:78%}
+.src button:disabled{color:#73baff;cursor:default}
+.src button:enabled:hover{background:#3b4b60;color:white}
+.g .presets{flex-direction:row;align-items:center;border:0;padding:0;background:none;gap:1cqw}
+.g .presets b{color:#bcc8d8;margin-right:.5cqw}
+.g .presets button{display:flex;align-items:center;gap:1cqw;padding:.6cqw 1.6cqw .6cqw .6cqw;border-radius:.7cqw}
+.g .presets i{width:5.4cqw;margin:0}
+.g .presets button:nth-of-type(2) i{filter:none;background:radial-gradient(circle,#a8f1f2 18%,#5064aa 20% 46%,#293458 48%)}
+.g .presets button:last-child i{filter:none;background:repeating-linear-gradient(0deg,#174346 0 .5cqw,#51a8a1 .5cqw .75cqw)}
+.g .presets button[aria-pressed=true]{box-shadow:inset 0 -2px #84baff}
+.g .stage .scene{width:73%}
+.g .stage:has(.chat:not([hidden])) .scene{width:70%}
+.g .scene svg{filter:none}
+.g .picture,.g .pip svg,.g .feed{position:absolute;inset:0;width:100%;height:100%}
+.g .pip{height:auto;aspect-ratio:16/9;overflow:hidden;border:1px solid #bdd9ff;border-radius:.55cqw}
+.g .pip span{position:absolute;bottom:.25cqw;left:.35cqw;font-size:1cqw;background:#10141dcc;padding:.1em .5em;border-radius:.3cqw}
+.g .feed{display:grid;align-content:center;justify-items:start;gap:5%;padding-left:16%;background:linear-gradient(130deg,#142c35,#296b6b);font-size:1.65cqw}
+.g .feed b{font-size:2.3cqw}
+.g .feed span{position:static;background:#102939aa;padding:.4em 1.1em;border-radius:.6em}
+.g .pip .feed{font-size:.48cqw}.g .pip .feed b{font-size:.65cqw}
+.g .src:has(button:disabled){background:#243958}
+.g .chat strong:before{content:none}
+
+.g .arrange,.g .seg{display:flex;align-items:center;gap:.55cqw}
+.g .arrange{gap:1.4cqw;font-size:1.3cqw;color:#b6c6dd}
+.g .seg{padding:.32cqw;background:#1e2530;border-radius:.75cqw}
+.g .seg button{display:flex;align-items:center;gap:.55cqw;background:transparent;border-color:transparent;padding:.4cqw 1cqw;white-space:nowrap}
+.g .seg button[aria-pressed=true]{background:#314975;border-color:#719fe5;color:#fff}
+.g .seg button:hover{color:white;background:#354359}
+.g .seg svg{width:1.6cqw;height:1.6cqw}
+.g .arrange output{margin-left:auto;color:#9bb0ce}
+.g .src{cursor:grab;user-select:none;touch-action:none}
+.g .src:before{content:"";width:.9cqw;height:1.5cqw;background:radial-gradient(circle,#9dafc9 23%,transparent 25%) 0 0/.45cqw .5cqw}
+.g .src.moving{opacity:.5}
+.g .src.before{box-shadow:0 -2px #80beff}
+.g .src.after{box-shadow:0 2px #80beff}
+.g .src button{cursor:pointer}
+.g .src button:disabled{cursor:default}
+.g .scene{display:grid;gap:3px;background:#090d14}
+.g .tile{min-width:0;min-height:0;position:relative;overflow:hidden;background:#131b27;container-type:inline-size}
+.g .tile svg{position:absolute;inset:0}
+.g .tile .feed{font-size:4cqw;justify-content:start}
+.g .tile .feed b{font-size:5cqw}
+.g .tile .tag{font-size:clamp(9px,3.3cqw,14px);z-index:1;top:auto;bottom:4%;left:2%}
+.g .scene[data-grid="2"]{grid-template-columns:repeat(2,1fr);grid-template-rows:1fr}
+.g .scene[data-grid="3"]{grid-template-columns:2fr 1fr;grid-template-rows:repeat(2,1fr)}
+.g .scene[data-grid="3"] .tile:first-child{grid-row:span 2}
+.g .scene[data-grid="4"]{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
+.g .scene[data-grid="0"] .tile{position:absolute;inset:0}
+.g .scene[data-grid="0"] .tile:not(:first-child){inset:auto 2% var(--bottom) auto;width:26%;aspect-ratio:16/9;border:1px solid #abc9fe;border-radius:.5cqw}
+.g .tile .feed span{border-radius:1.4cqw}
+.g .tile .feed{gap:3%;padding-left:8%}
+.g .tile .feed span,.g .tile .feed b{white-space:nowrap}
+
+.g .scene{touch-action:none;user-select:none;gap:0}
+.g .scene:not([data-grid="0"]){grid-template-columns:var(--x) 1fr}
+.g .scene:is([data-grid="3"],[data-grid="4"]){grid-template-rows:var(--y) 1fr}
+.g .split{position:absolute;z-index:2;display:grid;place-items:center;touch-action:none}
+.g .split:before,.g .split:after{content:"";position:absolute;background:#7bb2ff}
+.g .split:after{border-radius:8px;border:1px solid #c8e1ff;box-shadow:0 1px 5px #0009}
+.g .split:hover:after,.g .split:active:after{background:white}
+.g .split.x{top:0;bottom:0;left:var(--x);width:18px;transform:translateX(-50%);cursor:col-resize}
+.g .split.x:before{width:2px;height:100%}
+.g .split.x:after{width:6px;height:30px;top:32%}
+.g .split.y{left:0;right:0;top:var(--y);height:18px;transform:translateY(-50%);cursor:row-resize}
+.g [data-grid="3"] .split.y{left:var(--x)}
+.g .split.y:before{height:2px;width:100%}
+.g .split.y:after{height:6px;width:30px;left:55%}
+.g .tile.float{position:absolute;z-index:3;cursor:grab;aspect-ratio:16/9;border:2px solid #91ceff;border-radius:.6cqw;box-shadow:0 3px 16px #0009}
+.g .float:active{cursor:grabbing}
+.g .resize{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#9fd3ff 51%)}
+.g .adjust{display:flex;flex-wrap:wrap;align-items:center;gap:2cqw;padding:.6cqw 1cqw;font-size:1.25cqw;background:#1c232e;border-radius:.65cqw}
+.g .adjust label{display:flex;align-items:center;gap:1cqw;white-space:nowrap}
+.g .adjust input{width:10cqw}
+.g .adjust output{color:#abd1ff;min-width:5cqw;font-variant-numeric:tabular-nums}
+.g .adjust button{margin-left:auto;padding:.3em .8em}
+.g .seg button:disabled{opacity:.38;cursor:default}
+.g .arrange{flex-wrap:wrap}
+.g .src.wipe{outline:1px solid #6eafff}
+.g .src.wipe span{color:#9acfff}
+.g .tile .feed{font-size:min(4cqw,1.4vw);padding:3% 6%;gap:2%}
+.g .tile .feed b{font-size:min(5cqw,1.6vw)}
+@media(max-width:700px){body{padding:15px}nav{position:static}article{overflow:auto}.window{min-width:650px}h2{font-size:17px}}
+</style>
+<h1>FrameLayer　録画レイアウトの比較</h1>
+<p>資料と操作画面を組み合わせて、解説動画の構図を試せます。映像ソース左の画面アイコンでメインを切り替え、バーで音量を調整できます。変更はページを閉じるまで有効です。実際の録画は行いません。</p>
+<nav><button aria-pressed="true">すべて</button><button>A　右サイドバー</button><button>B　下部パネル</button><button>C　ワイドプレビュー</button><button>D　録画パネル</button><button>E　スタジオ</button><button>F　シーン一覧</button><button>G　シーン付き録画パネル</button></nav>
+<main></main>
+<footer>FrameLayer　/　UI concepts　·　プレビューは架空のサンプルです。実際の録画機能は動作しません。</footer>
+<script>
+const options=[
+ ['右サイドバー','今の操作に近い構成。ソース名と音量を縦に揃え、視線を右に移すだけで設定を確認できます。入力が増えると縦にスクロールします。'],
+ ['下部パネル','上にプレビュー、左下に映像、右下に音声。資料・操作画面・マイクの音量を横並びで比較できます。高さのある画面向きです。'],
+ ['ワイドプレビュー','映像を大きく表示し、下の2段にソースと音量をまとめます。ワイプの微調整に向き、長い名前や4件以上の入力には横幅が必要です。'],
+ ['録画パネル','プレビュー直下に録画操作、下段に映像と音量を並べました。右上の「手順メモ」で手順を確認できます。'],
+ ['スタジオ','下の画面アイコンで次のメインを選び、「反映 →」で右の出力映像に切り替えます。録画前に構図を確認したい人向けです。'],
+ ['シーン一覧','左のサムネイルで「資料」「操作手順」「要点整理」を切り替えます。構図と音量を場面ごとに記憶し、行き来できます。'],
+ ['シーン付き録画パネル','青い境界線をドラッグして分割比率を調整できます。グリッド＋ワイプでは、一覧の末尾から1枚または2枚を重ねます。映像の順番は下の一覧で変更できます。']
+];
+const names=['資料','操作画面','メモ'];
+options.forEach(([title,desc],i)=>{
+ const el=document.createElement('article');
+ el.className='abcdefg'[i];
+ el.innerHTML=`<h2><span>${'ABCDEFG'[i]}</span>${title}</h2><p>${desc}</p><div class="window">
+ <header><strong>FrameLayer</strong><small>●　プレビュー中</small>表示設定</header>
+ <div class="grid"><section class="preview">
+ <div class="scene"><svg viewBox="0 0 800 450" aria-label="山と湖のサンプル映像">
+ <defs><linearGradient id="sky${i}" x2="0" y2="1"><stop stop-color="#24395b"/><stop offset="1" stop-color="#f9b396"/></linearGradient></defs>
+ <path fill="url(#sky${i})" d="M0 0H800V450H0Z"/><circle fill="#ffe0ac" cx="324" cy="204" r="56"/>
+ <path fill="#535479" d="M0 125L210 248 284 206 413 268 620 110 800 215V450H0Z"/>
+ <path fill="#253d58" d="M0 198L256 306 408 280 460 304 800 146V450H0Z"/>
+ <path fill="#527899" d="M0 318H800V450H0Z"/><path fill="#ffc59c" d="M271 320H384L291 325H366L314 331H346L320 336Z"/>
+ <path fill="#192b3e" d="M0 264L192 329 10 352 301 450H0Z M800 226L560 319 800 365Z"/>
+ <text x="48" y="85" font-size="40" font-weight="600" fill="white">風景写真の色調補正</text></svg><div class="pip">操作画面</div></div>
+ <div class="bar"><b>00:00:00</b>1920 × 1080　·　60 fps <span class="rec">●　録画開始</span></div></section>
+ <section class="sources"><div class="line"><b>映像ソース</b><em>3 / 4</em></div>
+ ${names.map((n,j)=>`<div class="src"><button title="${j?'メインにする':'現在のメイン'}" ${j?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="${j?12:5}" y="${j?11:7}" width="${j?7:14}" height="${j?6:10}" rx="1.3" fill="currentColor"/></svg></button><span>${j?'ワイプ '+j:'メイン'}</span><b>${n}</b></div>`).join('')}</section>
+ <section class="audio"><div class="line"><b>音声ミキサー</b><em>録画音量</em></div><div class="channels">
+ ${[40,60,87].map((v,j)=>`<div class="channel"><label><div class="mix">${['資料','操作画面','マイク'][j]}<output>${v}%</output></div><input type="range" value="${v}" style="--v:${v}%"></label></div>`).join('')}</div></section></div></div>`;
+ const find=sel=>el.querySelector(sel);
+ const gridDemo=i===6;
+ const defaults=()=>({x:50,y:50,left:4,top:66,size:28,left2:68,top2:66,size2:28});
+ let mode='hybrid', wipes=2, count=4, geometry=defaults();
+ const divisions=()=>mode==='overlay'?0:mode==='hybrid'?count-wipes:count;
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ function position(){
+   const g=geometry;
+   scene.style.setProperty('--x',g.x+'%');
+   scene.style.setProperty('--y',g.y+'%');
+   scene.querySelectorAll('.float').forEach((tile,j)=>{
+     const k=j?'2':'', size=g['size'+k];
+     for(const axis of ['left','top']){
+       g[axis+k]=clamp(g[axis+k],0,100-size);
+       tile.style[axis]=g[axis+k]+'%';
+     }
+     tile.style.width=size+'%';
+   });
+   const split=divisions();
+   find('.adjust').hidden=!split;
+   for(const slider of el.querySelectorAll('.adjust input')){
+     const key=slider.dataset.key;
+     slider.parentNode.hidden=(key==='y' && split<3)||(key.startsWith('size') && (mode!=='hybrid'||(key==='size2'&&wipes<2)));
+     slider.value=g[key];
+     slider.style.setProperty('--v',100*(slider.value-slider.min)/(slider.max-slider.min)+'%');
+     slider.nextElementSibling.textContent=key.startsWith('size')?g[key]+'%':g[key]+' : '+(100-g[key]);
+   }
+ }
+ function onDrag(element,apply){
+   element.onpointerdown=e=>{
+     if(e.button!==0)return;
+     e.preventDefault();
+     e.stopPropagation();
+     const box=scene.getBoundingClientRect(),start={...geometry};
+     element.setPointerCapture(e.pointerId);
+     element.onpointermove=point=>{
+       const dx=(point.clientX-e.clientX)*100/box.width;
+       const dy=(point.clientY-e.clientY)*100/box.height;
+       apply(start,dx,dy);
+       position();
+     };
+     element.onlostpointercapture=()=>{element.onpointermove=null;};
+   };
+ }
+ function splitHandle(key){
+   const grip=document.createElement('div');
+   grip.className='split '+key;
+   grip.title=key==='x'?'左右の比率を変更':'上下の比率を変更';
+   scene.append(grip);
+   onDrag(grip,(start,dx,dy)=>{
+     geometry[key]=clamp(Math.round(start[key]+(key==='x'?dx:dy)),15,85);
+   });
+ }
+ function arrange(){
+   const split=divisions();
+   if(split>=2)splitHandle('x');
+   if(split>=3)splitHandle('y');
+   for(let j=0;mode==='hybrid' && j<wipes;j++){
+     const k=j?'2':'';
+     const tile=scene.querySelectorAll('.tile')[split+j];
+     tile.classList.add('float');
+     tile.title='ドラッグで移動 ・ 右下でサイズ変更';
+     const corner=document.createElement('div');
+     corner.className='resize';
+     tile.append(corner);
+     onDrag(tile,(start,dx,dy)=>{
+       geometry['left'+k]=start['left'+k]+dx;
+       geometry['top'+k]=start['top'+k]+dy;
+     });
+     onDrag(corner,(start,dx,dy)=>{
+       geometry['size'+k]=clamp(Math.round(start['size'+k]+(Math.abs(dx)>Math.abs(dy)?dx:dy)),12,55);
+       geometry['left'+k]=start['left'+k];
+       geometry['top'+k]=start['top'+k];
+     });
+   }
+   position();
+ }
+ if(gridDemo){
+   const extra=find('.src:last-child').cloneNode(true);
+   extra.querySelector('b').textContent='サブ画面';
+   find('.sources').append(extra);
+   find('.sources em').textContent='ドラッグで並べ替え';
+ }
+ const rows=el.querySelectorAll('.src b');
+ const sliders=el.querySelectorAll('input');
+ const scene=find('.scene');
+ const volumes=()=>Array.from(sliders,x=>+x.value);
+ function updateSlider(x){
+   x.style.setProperty('--v',x.value+'%');
+   x.parentNode.querySelector('output').value=x.value+'%';
+ }
+ sliders.forEach(x=>x.oninput=()=>updateSlider(x));
+ const landscape=scene.querySelector('svg').outerHTML;
+ if(i===6){
+   scene.querySelector('svg').remove();
+   scene.insertAdjacentHTML('afterbegin','<div class="picture"></div>');
+ }
+ function art(name){
+   if(name==='資料')return landscape;
+   if(name==='サブ画面')return `<svg viewBox="0 0 800 450" aria-label="夜の街のサンプル映像"><rect width="800" height="450" fill="#302e58"/><circle cx="590" cy="143" r="74" fill="#fed6a5"/><path fill="#171934" d="M0 155H87V97H160V242H207V165H302V60H388V197H423V239H535V284H617V182H692V110H770V216H800V450H0Z"/><path stroke="#eab689" stroke-dasharray="13 18" stroke-width="13" d="M118 123v200M141 123v125M325 84v268M355 84v191M723 137v195M746 137v95M251 184v145"/><path stroke="#8579bf" stroke-width="5" d="M0 380H800M0 405H800"/></svg>`;
+   if(name==='メモ')return `<div class="feed"><b>要点整理</b><span>01　明るさを調整</span><span>02　色の変化を比較</span><span>03　画像を書き出す</span></div>`;
+   return `<svg viewBox="0 0 800 450" aria-label="画像編集の操作画面">
+   <rect width="800" height="450" fill="#1f293b"/>
+   <rect width="800" height="54" fill="#344258"/>
+   <text x="25" y="36" font-size="24" fill="#fff">画像編集　 /　 色の調整</text>
+   <path fill="#8da4ce" d="M25 85H485V375H25Z"/>
+   <circle cx="326" cy="170" r="48" fill="#ffe1af"/>
+   <path fill="#455a84" d="M25 375V290L150 165L275 314L415 215L485 268V375Z"/>
+   <path fill="#273957" d="M25 375V311L145 350L485 257V375Z"/>
+   <g fill="#eaf2ff" font-size="24"><text x="520" y="132">明るさ</text><text x="520" y="220">コントラスト</text><text x="520" y="308">彩度</text></g>
+   <path stroke="#60708a" stroke-width="9" d="M522 162h240M522 250h240M522 338h240"/>
+   <g fill="#6edcca"><circle cx="675" cy="162" r="12"/><circle cx="604" cy="250" r="12"/><circle cx="695" cy="338" r="12"/></g>
+   </svg>`;
+ }
+ function draw(target,main,pip){
+   target.dataset.main=main;
+   if(gridDemo){
+     target.dataset.grid=divisions();
+     target.replaceChildren();
+     rows.forEach((row,j)=>{
+       const source=row.parentNode;
+       source.hidden=j>=count;
+       const wipe=mode==='hybrid' && j>=divisions();
+       source.classList.toggle('wipe',wipe);
+       source.querySelector('span').textContent=j===0?'メイン':wipe?'ワイプ '+(j-divisions()+1):mode==='overlay'?'ワイプ '+j:'枠 '+(j+1);
+       if(j>=count)return;
+       const tile=document.createElement('div');
+       tile.className='tile';
+       tile.style.setProperty('--bottom',(3+(j-1)*30)+'%');
+       tile.innerHTML=art(row.textContent);
+       const tag=document.createElement('span');
+       tag.className='tag';
+       tag.textContent=(j+1)+'　'+row.textContent;
+       tile.append(tag);
+       target.append(tile);
+     });
+     el.querySelectorAll('.arrange button').forEach(btn=>{
+       btn.setAttribute('aria-pressed',String(btn.dataset.wipes?Number(btn.dataset.wipes)===wipes:btn.dataset.count?Number(btn.dataset.count)===count:btn.dataset.mode===mode));
+     });
+     find('.wipe-count').hidden=mode!=='hybrid';
+     find('[data-wipes="2"]').disabled=count<4;
+     find('[data-count="2"]').disabled=mode==='hybrid';
+     find('.arrange output').textContent=mode==='hybrid'?divisions()+'分割 ＋ ワイプ '+wipes:mode==='grid'?['左右に2分割','左にメイン・右に2段','2列 × 2段'][count-2]:'メイン ＋ ワイプ '+(count-1);
+     arrange();
+     return;
+   }
+   target.querySelector('.tag').textContent=main;
+   target.querySelector('.pip').textContent=pip;
+ }
+ function refresh(){
+   rows.forEach(row=>{
+     const button=row.parentNode.querySelector('button');
+     button.setAttribute('aria-label',row.textContent+'：'+button.title);
+   });
+   if(!gridDemo)scene.querySelector('.pip').textContent=rows[1].textContent;
+   if(i>=3) draw(scene,rows[0].textContent,rows[1].textContent);
+ }
+ el.querySelectorAll('.src button').forEach((btn,j)=>btn.onclick=()=>{
+   [rows[0].textContent,rows[j].textContent]=[rows[j].textContent,rows[0].textContent];
+   refresh();
+ });
+ if(gridDemo){
+   const modes=document.createElement('div');
+   modes.className='arrange';
+   modes.innerHTML=`<span>配置</span><div class="seg">
+   <button data-mode="overlay"><svg viewBox="0 0 20 20"><rect x="1" y="2" width="18" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="9" width="7" height="6" rx="1" fill="currentColor"/></svg>重ねる</button>
+   <button data-mode="grid"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z"/></svg>グリッド</button><button data-mode="hybrid"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h6v8H1zM9 11h10v8H9z"/></svg>グリッド＋ワイプ</button></div>
+   <div class="seg">${[2,3,4].map(n=>`<button data-count="${n}">${n}画面</button>`).join('')}</div><div class="seg wipe-count"><button data-wipes="1">ワイプ1枚</button><button data-wipes="2">ワイプ2枚</button></div><output></output>`;
+   scene.before(modes);
+   const adjust=document.createElement('div');
+   adjust.className='adjust';
+   adjust.innerHTML=[['x','左右',15,85],['y','上下',15,85],['size','ワイプ1 幅',12,55],['size2','ワイプ2 幅',12,55]].map(([key,name,min,max])=>
+     `<label>${name}<input type="range" aria-label="${name}" data-key="${key}" min="${min}" max="${max}"><output></output></label>`).join('')+'<button>配置をリセット</button>';
+   find('.bar').before(adjust);
+   adjust.querySelectorAll('input').forEach(slider=>slider.oninput=()=>{
+     geometry[slider.dataset.key]=Number(slider.value);
+     position();
+   });
+   adjust.querySelector('button').onclick=()=>{
+     geometry=defaults();
+     if(divisions()===3)geometry.x=64;
+     position();
+   };
+   modes.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+     if(btn.dataset.count)count=Number(btn.dataset.count);
+     else if(btn.dataset.wipes)wipes=Number(btn.dataset.wipes);
+     else mode=btn.dataset.mode;
+     if(mode==='hybrid')count=Math.max(3,count);
+     if(count<4)wipes=1;
+     refresh();
+   });
+   const sources=Array.from(rows,b=>b.parentNode);
+   function clearDrop(){sources.forEach(r=>r.classList.remove('before','after','moving'))}
+   sources.forEach((source,from)=>{
+     source.onpointerdown=event=>{
+       if(event.button!==0||event.target.closest('button'))return;
+       source.setPointerCapture(event.pointerId);
+       const destination=e=>sources.findIndex(r=>{
+         const rect=r.getBoundingClientRect();
+         return !r.hidden && e.clientX>=rect.left && e.clientX<=rect.right && e.clientY>=rect.top-3 && e.clientY<=rect.bottom+3;
+       });
+       source.onpointermove=e=>{
+         clearDrop();
+         const to=destination(e);
+         if(to<0||to===from)return;
+         source.classList.add('moving');
+         sources[to].classList.add(to<from?'before':'after');
+       };
+       source.onpointerup=e=>{
+         const to=destination(e);
+         if(to<0||to===from)return;
+         const order=Array.from(rows,b=>b.textContent);
+         order.splice(to,0,order.splice(from,1)[0]);
+         rows.forEach((b,j)=>b.textContent=order[j]);
+         refresh();
+       };
+       source.onlostpointercapture=()=>{clearDrop();source.onpointermove=source.onpointerup=null;};
+     };
+   });
+ }
+ if(i<3) refresh();
+ if(i>=3){
+   scene.insertAdjacentHTML('beforeend','<span class="tag"></span>');
+   refresh();
+   find('header').lastChild.textContent='設定';
+ }
+ if(i===3 || i===6){
+   scene.insertAdjacentHTML('beforebegin','<div class="stage"></div>');
+   const stage=find('.stage');
+   stage.append(scene);
+   stage.insertAdjacentHTML('beforeend',`<aside class="chat" hidden><strong>手順メモ</strong>
+   <div><b>01</b>元の画像を確認</div><div><b>02</b>明るさを調整</div>
+   <div><b>03</b>色の変化を比較</div><div><b>04</b>画像を書き出す</div></aside>`);
+   find('small').insertAdjacentHTML('afterend','<button aria-expanded="false">手順メモ</button>');
+   const toggle=find('header button');
+   toggle.onclick=()=>{
+     const chat=find('.chat');
+     chat.hidden=!chat.hidden;
+     toggle.setAttribute('aria-expanded',String(!chat.hidden));
+     toggle.textContent=chat.hidden?'手順メモ':'手順メモを閉じる';
+   };
+ }
+ if(i===4){
+   scene.insertAdjacentHTML('beforebegin',`<div class="stage"><div class="monitor"><div>編集用</div></div>
+     <button class="cut">反映 →</button><div class="monitor"><div>●　出力（サンプル）</div></div></div>`);
+   find('.monitor').append(scene);
+   const live=scene.cloneNode(true);
+   live.querySelector('linearGradient').id='live';
+   live.querySelector('path').setAttribute('fill','url(#live)');
+   find('.monitor:last-child').append(live);
+   draw(live,names[1],names[0]);
+   find('.cut').onclick=()=>draw(live,rows[0].textContent,rows[1].textContent);
+ }
+ if(i===5 || i===6){
+   const presets=[
+     {label:'資料',order:[...names],gain:volumes()},
+     {label:'操作手順',order:[names[1],names[0],names[2]],gain:[10,85,95]},
+     {label:'要点整理',order:[names[2],names[1],names[0]],gain:[0,55,95]}
+   ];
+   if(gridDemo)presets.forEach(p=>{p.order.push('サブ画面');p.mode='hybrid';p.count=4;p.wipes=2;p.geometry=defaults();});
+   let current=0;
+   const strip=document.createElement('section');
+   strip.className='presets';
+   strip.innerHTML='<b>シーン</b>';
+   find(i===6?'.preview':'.grid').prepend(strip);
+   presets.forEach((preset,index)=>{
+     const button=document.createElement('button');
+     button.innerHTML='<i></i>'+preset.label;
+     button.setAttribute('aria-pressed',String(index===current));
+     button.onclick=()=>{
+       presets[current].order=Array.from(rows,row=>row.textContent);
+       presets[current].gain=volumes();
+       if(gridDemo){
+         Object.assign(presets[current],{mode,count,wipes,geometry:{...geometry}});
+         mode=preset.mode;
+         geometry={...preset.geometry};
+         count=preset.count;wipes=preset.wipes;
+       }
+       current=index;
+       rows.forEach((row,j)=>row.textContent=preset.order[j]);
+       sliders.forEach((x,j)=>{x.value=preset.gain[j];updateSlider(x)});
+       el.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+       refresh();
+     };
+     find('.presets').append(button);
+   });
+ }
+ document.querySelector('main').append(el);
+});
+const tabs=document.querySelectorAll('nav button');
+function selectTab(){
+ const selected=Math.max(0,['','A','B','C','D','E','F','G'].indexOf(location.hash.slice(1)));
+ tabs.forEach((t,j)=>t.setAttribute('aria-pressed',String(j===selected)));
+ document.querySelectorAll('article').forEach((el,j)=>el.hidden=selected!==0&&selected!==j+1);
+}
+tabs.forEach((b,i)=>b.onclick=()=>{location.hash=i?'ABCDEFG'[i-1]:'';window.scrollTo(0,0)});
+window.addEventListener('hashchange',selectTab);
+selectTab();
+</script></html>
